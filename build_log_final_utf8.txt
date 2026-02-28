@@ -1,0 +1,92 @@
+﻿ΓÇ║ Opening emulator Resizable_Experimental
+node.exe : Error: 
+could not connect to 
+TCP port 5554: cannot 
+connect to 
+127.0.0.1:5554: No 
+connection could be 
+made because the 
+target machine 
+actively refused it. 
+(10061)
+At E:\npx.ps1:29 
+char:3
++   & $NODE_EXE 
+$NPX_CLI_JS $args
++   ~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~
+    + CategoryInfo    
+          : NotSpeci  
+  fied: (Error: cou   
+ ld no...sed it. (    
+10061):String) []    
+, RemoteException
+    + FullyQualifiedE 
+   rrorId : NativeCo  
+  mmandError
+ 
+Error: C:\Users\krishn
+a\AppData\Local\Androi
+d\sdk/platform-tools/a
+db -s emulator-5554 
+emu avd name exited 
+with non-zero code: 1
+    at ChildProcess.co
+mpletionListener 
+(D:\New folder\New fol
+der\mobile-app\node_mo
+dules\@expo\spawn-asyn
+c\build\spawnAsync.js:
+42:23)
+    at 
+Object.onceWrapper 
+(node:events:633:26)
+    at 
+ChildProcess.emit 
+(node:events:518:28)
+    at cp.emit 
+(D:\New folder\New fol
+der\mobile-app\node_mo
+dules\cross-spawn\lib\
+enoent.js:34:29)
+    at maybeClose (nod
+e:internal/child_proce
+ss:1101:16)
+    at ChildProcess._h
+andle.onexit (node:int
+ernal/child_process:30
+4:5)
+    ...
+    at spawnAsync 
+(D:\New folder\New fol
+der\mobile-app\node_mo
+dules\@expo\spawn-asyn
+c\build\spawnAsync.js:
+7:23)
+    at 
+ADBServer.runAsync 
+(D:\New folder\New fol
+der\mobile-app\node_mo
+dules\@expo\cli\build\
+src\start\platforms\an
+droid\ADBServer.js:97:
+79)
+    at process.process
+TicksAndRejections (no
+de:internal/process/ta
+sk_queues:105:5)
+    at async getAdbNam
+eForDeviceIdAsync 
+(D:\New folder\New fol
+der\mobile-app\node_mo
+dules\@expo\cli\build\
+src\start\platforms\an
+droid\adb.js:250:21)
+    at async D:\New 
+folder\New folder\mobi
+le-app\node_modules\@e
+xpo\cli\build\src\star
+t\platforms\android\ad
+b.js:228:27
+    at async 
+Promise.all (index 0)
