@@ -3,14 +3,13 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { onAuthStateChanged } from 'firebase/auth';
 import { ref, get } from 'firebase/database';
-import { auth, db } from './firebase';
+import { auth, db } from '../firebase';
 
-// Screens
-import HomeMapScreen from './screens/HomeMapScreen';
-import LoginScreen from './screens/LoginScreen';
-import QRScanScreen from './screens/QRScanScreen';
-import DriverDashboard from './screens/DriverDashboard';
-import SplashScreen from './screens/SplashScreen';
+import HomeMapScreen from '../screens/HomeMapScreen';
+import LoginScreen from '../screens/LoginScreen';
+import QRScanScreen from '../screens/QRScanScreen';
+import DriverDashboard from '../screens/DriverDashboard';
+import SplashScreen from '../screens/SplashScreen';
 
 const Stack = createStackNavigator();
 

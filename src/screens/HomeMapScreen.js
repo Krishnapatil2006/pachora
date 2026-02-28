@@ -3,19 +3,95 @@ import {
     View, Text, StyleSheet, TouchableOpacity,
     FlatList, Animated, SafeAreaView, StatusBar, Platform,
 } from 'react-native';
-import MapView, { Marker, AnimatedRegion, PROVIDER_GOOGLE } from 'react-native-maps';
+import { WebView } from 'react-native-webview';
 import { ref, onValue } from 'firebase/database';
 import { db } from '../firebase';
 import { useNavigation } from '@react-navigation/native';
 
 const PACHORA_COORDS = { latitude: 20.7178, longitude: 75.6237 };
 
+const mapHtml = `
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        body { padding: 0; margin: 0; background-color: #0f172a; }
+        html, body, #map { height: 100%; width: 100vw; }
+        .bus-marker {
+            background-color: #1e293b; 
+            border: 2px solid #22c55e; 
+            border-radius: 50%; 
+            width: 32px; 
+            height: 32px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-size: 16px; 
+            box-shadow: 0 0 10px #22c55e;
+        }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+    <script>
+        var map = L.map('map', { zoomControl: false, attributionControl: false }).setView([20.7178, 75.6237], 10);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            maxZoom: 19
+        }).addTo(map);
+
+        var markers = {};
+
+        window.updateMarkers = function(travels) {
+            var currentIds = travels.map(function(t) { return t.id; });
+            
+            for (var id in markers) {
+                if (currentIds.indexOf(id) === -1) {
+                    map.removeLayer(markers[id]);
+                    delete markers[id];
+                }
+            }
+
+            travels.forEach(function(t) {
+                var lat = t.location.lat;
+                var lng = t.location.lng;
+                
+                if (markers[t.id]) {
+                    markers[t.id].setLatLng([lat, lng]);
+                } else {
+                    var icon = L.divIcon({ 
+                        html: '<div class="bus-marker">🚌</div>', 
+                        className: '', 
+                        iconSize: [32, 32],
+                        iconAnchor: [16, 16]
+                    });
+                    var m = L.marker([lat, lng], {icon: icon}).addTo(map);
+                    
+                    m.on('click', function() {
+                        window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'marker_click', id: t.id }));
+                    });
+                    
+                    markers[t.id] = m;
+                }
+            });
+        };
+
+        window.flyTo = function(lat, lng) {
+            map.flyTo([lat, lng], 14, { animate: true, duration: 1.0 });
+        };
+    </script>
+</body>
+</html>
+`;
+
 export default function HomeMapScreen() {
     const navigation = useNavigation();
     const [travels, setTravels] = useState([]);
     const [selectedTravel, setSelectedTravel] = useState(null);
     const [viewMode, setViewMode] = useState('map'); // 'map' | 'list'
-    const mapRef = useRef(null);
+    const webViewRef = useRef(null);
 
     useEffect(() => {
         const unsub = onValue(ref(db, 'travels'), (snap) => {
@@ -28,6 +104,19 @@ export default function HomeMapScreen() {
         return unsub;
     }, []);
 
+    // Push new markers to WebView whenever travels change
+    useEffect(() => {
+        if (webViewRef.current && viewMode === 'map') {
+            const jsCode = `
+                if (window.updateMarkers) {
+                    window.updateMarkers(${JSON.stringify(travels)});
+                }
+                true;
+            `;
+            webViewRef.current.injectJavaScript(jsCode);
+        }
+    }, [travels, viewMode]);
+
     const formatTime = (ts) => {
         if (!ts) return '—';
         const s = Math.floor((Date.now() - ts) / 1000);
@@ -38,12 +127,25 @@ export default function HomeMapScreen() {
 
     const flyToTravel = (t) => {
         setSelectedTravel(t);
-        mapRef.current?.animateToRegion({
-            latitude: t.location.lat,
-            longitude: t.location.lng,
-            latitudeDelta: 0.05,
-            longitudeDelta: 0.05,
-        }, 800);
+        if (webViewRef.current) {
+            const jsCode = `
+                if (window.flyTo) {
+                    window.flyTo(${t.location.lat}, ${t.location.lng});
+                }
+                true;
+            `;
+            webViewRef.current.injectJavaScript(jsCode);
+        }
+    };
+
+    const onMessage = (event) => {
+        try {
+            const data = JSON.parse(event.nativeEvent.data);
+            if (data.type === 'marker_click') {
+                const tr = travels.find(x => x.id === data.id);
+                if (tr) setSelectedTravel(tr);
+            }
+        } catch (e) { }
     };
 
     return (
@@ -85,32 +187,24 @@ export default function HomeMapScreen() {
             {/* Map View */}
             {viewMode === 'map' && (
                 <View style={{ flex: 1 }}>
-                    <MapView
-                        ref={mapRef}
-                        provider={PROVIDER_GOOGLE}
+                    <WebView
+                        ref={webViewRef}
+                        source={{ html: mapHtml }}
                         style={StyleSheet.absoluteFillObject}
-                        initialRegion={{
-                            latitude: PACHORA_COORDS.latitude,
-                            longitude: PACHORA_COORDS.longitude,
-                            latitudeDelta: 0.8,
-                            longitudeDelta: 0.8,
+                        onMessage={onMessage}
+                        javaScriptEnabled={true}
+                        domStorageEnabled={true}
+                        onLoadEnd={() => {
+                            // Inject initial markers once loaded
+                            const jsCode = `
+        if (window.updateMarkers) {
+            window.updateMarkers(${JSON.stringify(travels)});
+        }
+        true;
+        `;
+                            webViewRef.current.injectJavaScript(jsCode);
                         }}
-                        customMapStyle={darkMapStyle}
-                    >
-                        {travels.map(t => (
-                            <Marker
-                                key={t.id}
-                                coordinate={{ latitude: t.location.lat, longitude: t.location.lng }}
-                                onPress={() => setSelectedTravel(t)}
-                                title={t.name}
-                                description={`Driver: ${t.driverName} | ${t.location.speed?.toFixed(0) || 0} km/h`}
-                            >
-                                <View style={styles.busMarker}>
-                                    <Text style={styles.busMarkerIcon}>🚌</Text>
-                                </View>
-                            </Marker>
-                        ))}
-                    </MapView>
+                    />
 
                     {/* Selected bus info card */}
                     {selectedTravel && (
@@ -225,12 +319,6 @@ const styles = StyleSheet.create({
         borderRadius: 20, borderWidth: 1, borderColor: '#f97316',
     },
     driverBtnText: { color: '#f97316', fontSize: 13, fontWeight: '600' },
-    busMarker: {
-        backgroundColor: '#1e293b', borderRadius: 20, padding: 6,
-        borderWidth: 2, borderColor: '#22c55e',
-        shadowColor: '#22c55e', shadowOpacity: 0.6, shadowRadius: 8, elevation: 6,
-    },
-    busMarkerIcon: { fontSize: 20 },
     infoCard: {
         position: 'absolute', bottom: 20, left: 16, right: 16,
         backgroundColor: '#1e293b',
@@ -281,14 +369,3 @@ const styles = StyleSheet.create({
     onlineBadgeText: { fontSize: 10, color: '#22c55e', fontWeight: '600' },
 });
 
-// Dark Google Maps style
-const darkMapStyle = [
-    { elementType: 'geometry', stylers: [{ color: '#1e293b' }] },
-    { elementType: 'labels.text.stroke', stylers: [{ color: '#0f172a' }] },
-    { elementType: 'labels.text.fill', stylers: [{ color: '#94a3b8' }] },
-    { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#334155' }] },
-    { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#1e293b' }] },
-    { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#f97316' }] },
-    { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0f172a' }] },
-    { featureType: 'transit', stylers: [{ visibility: 'off' }] },
-];
