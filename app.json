@@ -1,0 +1,46 @@
+{
+    "expo": {
+        "name": "Pachora-Jalgaon Tracker",
+        "slug": "pachora-jalgaon-tracker",
+        "version": "1.0.0",
+        "orientation": "portrait",
+        "icon": "./assets/icon.png",
+        "userInterfaceStyle": "dark",
+        "splash": {
+            "image": "./assets/splash.png",
+            "resizeMode": "contain",
+            "backgroundColor": "#0f172a"
+        },
+        "assetBundlePatterns": [
+            "**/*"
+        ],
+        "android": {
+            "adaptiveIcon": {
+                "foregroundImage": "./assets/adaptive-icon.png",
+                "backgroundColor": "#0f172a"
+            },
+            "permissions": [
+                "ACCESS_FINE_LOCATION",
+                "ACCESS_COARSE_LOCATION",
+                "ACCESS_BACKGROUND_LOCATION",
+                "CAMERA"
+            ],
+            "package": "com.pachodajalgaon.tracker"
+        },
+        "plugins": [
+            [
+                "expo-location",
+                {
+                    "locationAlwaysAndWhenInUsePermission": "This app needs location access to share your bus position with passengers.",
+                    "locationWhenInUsePermission": "Allow Pachora-Jalgaon Tracker to access your location to share your bus position."
+                }
+            ],
+            [
+                "expo-camera",
+                {
+                    "cameraPermission": "Allow Pachora-Jalgaon Tracker to use the camera to scan QR codes."
+                }
+            ]
+        ]
+    }
+}
